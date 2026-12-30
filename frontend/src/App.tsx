@@ -1,17 +1,28 @@
 import {useEffect, useState } from 'react'
 
-type Status = 'checking' | 'connected'
+type Status = 'checking' | 'connected' | 'error'
+
+const messages: Record<Status, string> = {
+  checking: 'Checking the backend...',
+  connected: 'Backend connected',
+  error: 'Could not reach the backend. Is it running?',
+}
 
 function App() {
   const [status, setStatus] = useState<Status>('checking')
 
   useEffect(() => {
     async function checkBackend() {
-      const response = await fetch('/api/health')
-      const data = await response.json()
+      try {
+        const response = await fetch('/api/health')
 
-      if (data.status === 'ok') {
+        if (!response.ok) {
+          throw new Error(`Unexpected status: ${response.status}`)
+        }
+
         setStatus('connected')
+      } catch {
+        setStatus('error')
       }
     }
 
@@ -24,7 +35,7 @@ function App() {
         Backbeat
       </h1>
       <p>
-        Backend: {status}
+        {messages[status]}
       </p>
     </main>
   )
